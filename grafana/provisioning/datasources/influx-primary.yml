@@ -1,0 +1,17 @@
+apiVersion: 1
+
+datasources:
+  - name: InfluxDB-k6-local
+    uid: influx-k6-primary
+    type: influxdb
+    access: proxy
+    url: http://influxdb:8086
+    isDefault: true
+    editable: true
+    jsonData:
+      version: Flux
+      organization: k6-org
+      defaultBucket: k6_slicedice
+      tlsSkipVerify: false
+    secureJsonData:
+      token: ${INFLUX_ADMIN_TOKEN}

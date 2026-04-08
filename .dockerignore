@@ -1,0 +1,13 @@
+node_modules
+dist
+.git
+.env
+.env.*
+# Dockerfile COPY ships these templates under /scripts/env/ (no secrets).
+!.env.example
+!.env.example.*
+*.md
+grafana
+scripts
+docker-compose*.yml
+.cursor

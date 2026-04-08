@@ -1,0 +1,28 @@
+{
+  "name": "k6-load",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node esbuild.config.mjs",
+    "typecheck": "tsc --noEmit",
+    "slicedice:api:debug:login": "tsx --test -- src/targets/slicedice/api/debug/login.test.ts",
+    "slicedice:seed:users": "tsx src/targets/slicedice/users/seed-users.ts",
+    "slicedice:browser": "npm run build && k6 run dist/slicedice-browser.js",
+    "slicedice:browser:debug": "playwright test --config src/targets/slicedice/browser/debug/playwright.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.59.1",
+    "@types/chai": "^5.0.1",
+    "@types/js-yaml": "^4.0.9",
+    "@types/k6": "^1.7.0",
+    "@types/node": "^22.10.0",
+    "chai": "^5.1.2",
+    "esbuild": "^0.24.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "@faker-js/faker": "^10.4.0",
+    "js-yaml": "^4.1.1"
+  }
+}

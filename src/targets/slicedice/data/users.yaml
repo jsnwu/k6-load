@@ -1,0 +1,25 @@
+# Default pool for dev (same shape as users.example.yaml). Replace or use USERS_FILE to another path.
+- role: customer
+  email: john1@sdp.com
+  phone: "1234567"
+  password: "1234567"
+  city: Boston
+  state: MA
+- role: customer
+  email: john2@sdp.com
+  phone: "1234568"
+  password: "1234567"
+  city: Boston
+  state: MA
+- role: customer
+  email: john3@sdp.com
+  phone: "1234569"
+  password: "1234567"
+  city: Boston
+  state: MA  
+- role: customer
+  email: seed.3.kqg8xppn61@faker.local
+  phone: 1234570
+  password: "1234567"
+  city: Boston
+  state: MA

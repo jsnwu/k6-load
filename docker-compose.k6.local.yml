@@ -1,0 +1,99 @@
+# Ephemeral k6 runner on the same Docker network as the observability stack.
+# Rebuild image after TS changes: ./scripts/rebuild-k6-image.sh (stops this stack, then build)
+# Start observability first: docker compose -f docker-compose.observability.yml up -d
+#
+# Slicedice: pass env with `docker compose --env-file` (later files override earlier).
+#   Local:  docker compose -f docker-compose.k6.yml --env-file .env --env-file .env.slicedice.api run --rm k6-slicedice
+#   Prod:   ./scripts/run-load-test-slicedice-prod.sh  (uses --env-file .env.slicedice.prod)
+#
+# BASE_URL in Docker:
+#   - API on your machine: http://host.docker.internal:<port> (NOT localhost — that is the k6 container)
+#   - API on k6load-net: http://<compose_service_name>:<port>
+#
+#   Starwars: docker compose -f docker-compose.k6.yml --env-file .env run --rm k6-starwars
+name: k6load
+
+services:
+  influxdb_sidecar:
+    image: alpine:3.20
+    command: ["sleep", "infinity"]
+    networks:
+      - k6net
+    # k6 shares this network namespace; needed so host.docker.internal resolves on Linux
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  k6-slicedice:
+    build: .
+    depends_on:
+      - influxdb_sidecar
+    network_mode: service:influxdb_sidecar
+    # All values come from `docker compose --env-file` substitution (no extra compose merge files).
+    # K6_* for Influx: prefer explicit K6_INFLUXDB_* from env files, else INFLUX_ORG / INFLUX_ADMIN_TOKEN / K6_BUCKET_SLICEDICE.
+    environment:
+      BASE_URL: ${BASE_URL:-}
+      USERS_FILE: ${USERS_FILE:-}
+      LOAD_TEST_TYPE: ${LOAD_TEST_TYPE:-simulate_traffic}
+      TEST_RUN_ID: ${TEST_RUN_ID:-}
+      K6_INFLUXDB_ORGANIZATION: ${K6_INFLUXDB_ORGANIZATION:-${INFLUX_ORG:-k6-org}}
+      K6_INFLUXDB_BUCKET: ${K6_INFLUXDB_BUCKET:-${K6_BUCKET_SLICEDICE:-k6_slicedice}}
+      K6_INFLUXDB_TOKEN: ${K6_INFLUXDB_TOKEN:-${INFLUX_ADMIN_TOKEN:-k6-dev-admin-token-change-me}}
+      K6_INFLUXDB_ADDR: http://influxdb:8086
+    command: ["run", "-o", "xk6-influxdb", "/scripts/slicedice.js"]
+
+  k6-starwars:
+    build: .
+    depends_on:
+      - influxdb_sidecar
+    network_mode: service:influxdb_sidecar
+    environment:
+      K6_INFLUXDB_ORGANIZATION: ${INFLUX_ORG:-k6-org}
+      K6_INFLUXDB_BUCKET: ${K6_BUCKET_STARWARS:-k6_starwars}
+      K6_INFLUXDB_TOKEN: ${INFLUX_ADMIN_TOKEN:-k6-dev-admin-token-change-me}
+      K6_INFLUXDB_ADDR: http://influxdb:8086
+      LOAD_TEST_TYPE: ${LOAD_TEST_TYPE:-simulate_traffic}
+      TEST_RUN_ID: ${TEST_RUN_ID:-}
+    command: ["run", "-o", "xk6-influxdb", "/scripts/starwars.js"]
+
+  # k6 + bundled Chromium (tag *-with-browser). Plain grafana/k6:latest has no browser binary.
+  # Env: host --env-file (see .env.example.slicedice.browser); no-sandbox required for Chromium in Docker.
+  # Chromium reads /sys/.../cpu0/cpufreq/scaling_*; k6 treats the first Chromium :ERROR: on stderr as a
+  # launch failure. Docker Desktop (and many VMs) have no cpu0/cpufreq/. You cannot bind-mount only
+  # cpufreq/ onto read-only sysfs (mkdir fails). Replace the whole cpu sysfs subtree with repo stubs:
+  # docker/browser-cpu-sysfs/
+  k6-slicedice-browser:
+    build:
+      context: .
+      target: browser-runtime
+    depends_on:
+      - influxdb_sidecar
+    network_mode: service:influxdb_sidecar
+    # Default 64MB /dev/shm often triggers Chromium instability (SIGABRT / shared_memory_switch errors).
+    shm_size: "1gb"
+    # volumes:
+      # - ./docker/browser-cpu-sysfs:/sys/devices/system/cpu:ro
+    environment:
+      # BROWSER_BASE_URL: ${BROWSER_BASE_URL:-http://host.docker.internal:3000}
+      BROWSER_BASE_URL: ${BROWSER_BASE_URL:-http://localhost:3000}
+      BROWSER_LOGIN_PATH: ${BROWSER_LOGIN_PATH:-/login}
+      BROWSER_REUSE_SESSION: ${BROWSER_REUSE_SESSION:-true}
+      USERS_FILE: ${USERS_FILE:-/data/slicedice-users/users.yaml}
+      K6_BROWSER_HEADLESS: ${K6_BROWSER_HEADLESS:-true}
+      K6_INFLUXDB_ORGANIZATION: ${K6_INFLUXDB_ORGANIZATION:-${INFLUX_ORG:-k6-org}}
+      K6_INFLUXDB_BUCKET: ${K6_INFLUXDB_BUCKET:-${K6_BUCKET_SLICEDICE:-k6_slicedice}}
+      K6_INFLUXDB_TOKEN: ${K6_INFLUXDB_TOKEN:-${INFLUX_ADMIN_TOKEN:-k6-dev-admin-token-change-me}}
+      K6_INFLUXDB_ADDR: http://influxdb:8086
+      # Default when unset avoids empty Chromium flags if compose runs without --env-file (comma confuses some parsers unless quoted in .env).
+      K6_BROWSER_ARGS: "${K6_BROWSER_ARGS:-no-sandbox,disable-gpu}"
+    networks:
+      - k6net
+      - infra_default
+    command: ["run", "-o", "xk6-influxdb", "/scripts/slicedice-browser.js"]
+
+networks:
+  k6net:
+    external: true
+    name: k6load-net
+  infra_default:
+    external: true
+    name: infra_default

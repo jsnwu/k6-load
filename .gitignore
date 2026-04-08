@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+!.env.example.*
+!.env.example.slicedice.api
+!.env.example.slicedice.browser
+!.env.example.starwars
+*.prod.*
+*-prod.*

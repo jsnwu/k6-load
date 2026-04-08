@@ -1,0 +1,249 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": { "type": "influxdb", "uid": "influx-k6-primary" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "drawStyle": "line",
+            "fillOpacity": 20,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "displayName": "${__field.labels.page_group} / ${__field.labels.name}",
+
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 0 },
+      "id": 1,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [
+        {
+          "datasource": { "type": "influxdb", "uid": "influx-k6-primary" },
+          "query": "import \"strings\"\n\nunion(tables: [\n  from(bucket: \"k6_slicedice\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_slicedice\"),\n  from(bucket: \"k6_starwars\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_starwars\"),\n  from(bucket: \"k6_slicedice_prod\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_slicedice_prod\"),\n])\n  |> filter(fn: (r) => \"${bucket}\" == \"All\" or \"${bucket}\" == \"$__all\" or r[\"_dash_bucket\"] == \"${bucket}\")\n  |> filter(fn: (r) => \"${client}\" == \"All\" or \"${client}\" == \"$__all\" or r[\"target\"] == \"${client}\")\n  |> filter(fn: (r) => \"${scenario}\" == \"All\" or \"${scenario}\" == \"$__all\" or r[\"scenario\"] == \"${scenario}\")\n  |> map(fn: (r) => ({\n    r with\n    page_group: if exists r.group and r.group != \"\" then r.group\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/menu\") then \"MenuPage\"\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/track-order\") then \"TrackerPage\"\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/cart\") then \"CartPage\"\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/account\") then \"LoginPage\"\n      else if exists r.name and (strings.containsStr(v: string(v: r.name), substr: \"/owner\") or strings.containsStr(v: string(v: r.name), substr: \"/admin\")) then \"OwnerPage\"\n      else \"HomePage\",\n  }))\n  |> filter(fn: (r) => \"${page_group}\" == \"All\" or \"${page_group}\" == \"$__all\" or r[\"page_group\"] == \"${page_group}\")\n  |> filter(fn: (r) => r[\"_measurement\"] == \"http_reqs\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> group(columns: [\"_dash_bucket\", \"name\", \"scenario\", \"target\", \"test_type\", \"status\", \"page_group\"])\n  |> keep(columns: [\"_time\", \"_value\", \"name\", \"scenario\", \"target\", \"test_type\", \"status\", \"page_group\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: sum, createEmpty: false)\n  |> yield(name: \"sum\")",
+          "refId": "A"
+        }
+      ],
+      "title": "HTTP requests (rate)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "influx-k6-primary" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 80 }] },
+          "displayName": "${__field.labels.page_group} / ${__field.labels.name}",
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 9 },
+      "id": 2,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [
+        {
+          "datasource": { "type": "influxdb", "uid": "influx-k6-primary" },
+          "query": "import \"strings\"\n\nunion(tables: [\n  from(bucket: \"k6_slicedice\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_slicedice\"),\n  from(bucket: \"k6_starwars\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_starwars\"),\n  from(bucket: \"k6_slicedice_prod\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_slicedice_prod\"),\n])\n  |> filter(fn: (r) => \"${bucket}\" == \"All\" or \"${bucket}\" == \"$__all\" or r[\"_dash_bucket\"] == \"${bucket}\")\n  |> filter(fn: (r) => \"${client}\" == \"All\" or \"${client}\" == \"$__all\" or r[\"target\"] == \"${client}\")\n  |> filter(fn: (r) => \"${scenario}\" == \"All\" or \"${scenario}\" == \"$__all\" or r[\"scenario\"] == \"${scenario}\")\n  |> map(fn: (r) => ({\n    r with\n    page_group: if exists r.group and r.group != \"\" then r.group\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/menu\") then \"MenuPage\"\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/track-order\") then \"TrackerPage\"\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/cart\") then \"CartPage\"\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/account\") then \"LoginPage\"\n      else if exists r.name and (strings.containsStr(v: string(v: r.name), substr: \"/owner\") or strings.containsStr(v: string(v: r.name), substr: \"/admin\")) then \"OwnerPage\"\n      else \"HomePage\",\n  }))\n  |> filter(fn: (r) => \"${page_group}\" == \"All\" or \"${page_group}\" == \"$__all\" or r[\"page_group\"] == \"${page_group}\")\n  |> filter(fn: (r) => r[\"_measurement\"] == \"http_req_duration\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> group(columns: [\"_dash_bucket\", \"name\", \"scenario\", \"target\", \"test_type\", \"status\", \"page_group\"])\n  |> keep(columns: [\"_time\", \"_value\", \"name\", \"scenario\", \"target\", \"test_type\", \"status\", \"page_group\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> yield(name: \"mean\")",
+          "refId": "A"
+        }
+      ],
+      "title": "HTTP request duration (mean)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "influx-k6-primary" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "drawStyle": "line",
+            "fillOpacity": 20,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "displayName": "${__field.labels.page_group} / ${__field.labels.name}",
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 17 },
+      "id": 20,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [
+        {
+          "datasource": { "type": "influxdb", "uid": "influx-k6-primary" },
+          "query": "import \"strings\"\n\nunion(tables: [\n  from(bucket: \"k6_slicedice\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_slicedice\"),\n  from(bucket: \"k6_starwars\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_starwars\"),\n  from(bucket: \"k6_slicedice_prod\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_slicedice_prod\"),\n])\n  |> filter(fn: (r) => \"${bucket}\" == \"All\" or \"${bucket}\" == \"$__all\" or r[\"_dash_bucket\"] == \"${bucket}\")\n  |> filter(fn: (r) => \"${client}\" == \"All\" or \"${client}\" == \"$__all\" or r[\"target\"] == \"${client}\")\n  |> filter(fn: (r) => \"${scenario}\" == \"All\" or \"${scenario}\" == \"$__all\" or r[\"scenario\"] == \"${scenario}\")\n  |> map(fn: (r) => ({\n    r with\n    page_group: if exists r.group and r.group != \"\" then r.group\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/menu\") then \"MenuPage\"\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/track-order\") then \"TrackerPage\"\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/cart\") then \"CartPage\"\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/account\") then \"LoginPage\"\n      else if exists r.name and (strings.containsStr(v: string(v: r.name), substr: \"/owner\") or strings.containsStr(v: string(v: r.name), substr: \"/admin\")) then \"OwnerPage\"\n      else \"HomePage\",\n  }))\n  |> filter(fn: (r) => \"${page_group}\" == \"All\" or \"${page_group}\" == \"$__all\" or r[\"page_group\"] == \"${page_group}\")\n  |> filter(fn: (r) => r[\"_measurement\"] == \"browser_http_req_duration\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> group(columns: [\"_dash_bucket\", \"name\", \"scenario\", \"target\", \"status\", \"page_group\"])\n  |> keep(columns: [\"_time\", \"_value\", \"name\", \"scenario\", \"target\", \"status\", \"page_group\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> yield(name: \"mean\")",
+          "refId": "A"
+        }
+      ],
+      "title": "Browser HTTP request duration (mean)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "influx-k6-primary" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "drawStyle": "line",
+            "fillOpacity": 20,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "displayName": "${__field.labels.page_group} / ${__field.labels.name}",
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 25 },
+      "id": 21,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [
+        {
+          "datasource": { "type": "influxdb", "uid": "influx-k6-primary" },
+          "query": "import \"strings\"\n\nunion(tables: [\n  from(bucket: \"k6_slicedice\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_slicedice\"),\n  from(bucket: \"k6_starwars\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_starwars\"),\n  from(bucket: \"k6_slicedice_prod\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_slicedice_prod\"),\n])\n  |> filter(fn: (r) => \"${bucket}\" == \"All\" or \"${bucket}\" == \"$__all\" or r[\"_dash_bucket\"] == \"${bucket}\")\n  |> filter(fn: (r) => \"${client}\" == \"All\" or \"${client}\" == \"$__all\" or r[\"target\"] == \"${client}\")\n  |> filter(fn: (r) => \"${scenario}\" == \"All\" or \"${scenario}\" == \"$__all\" or r[\"scenario\"] == \"${scenario}\")\n  |> map(fn: (r) => ({\n    r with\n    page_group: if exists r.group and r.group != \"\" then r.group\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/menu\") then \"MenuPage\"\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/track-order\") then \"TrackerPage\"\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/cart\") then \"CartPage\"\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/account\") then \"LoginPage\"\n      else if exists r.name and (strings.containsStr(v: string(v: r.name), substr: \"/owner\") or strings.containsStr(v: string(v: r.name), substr: \"/admin\")) then \"OwnerPage\"\n      else \"HomePage\",\n  }))\n  |> filter(fn: (r) => \"${page_group}\" == \"All\" or \"${page_group}\" == \"$__all\" or r[\"page_group\"] == \"${page_group}\")\n  |> filter(fn: (r) => r[\"_measurement\"] == \"browser_web_vital_lcp\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> group(columns: [\"_dash_bucket\", \"name\", \"scenario\", \"target\", \"rating\", \"page_group\"])\n  |> keep(columns: [\"_time\", \"_value\", \"name\", \"scenario\", \"target\", \"rating\", \"page_group\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> yield(name: \"mean\")",
+          "refId": "A"
+        }
+      ],
+      "title": "Web vital LCP (mean)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "influxdb", "uid": "influx-k6-primary" },
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "drawStyle": "line",
+            "fillOpacity": 20,
+            "lineWidth": 2,
+            "showPoints": "never"
+          },
+          "displayName": "${__field.labels.flow}",
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 33 },
+      "id": 22,
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "tooltip": { "mode": "single" } },
+      "targets": [
+        {
+          "datasource": { "type": "influxdb", "uid": "influx-k6-primary" },
+          "query": "union(tables: [\n  from(bucket: \"k6_slicedice\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_slicedice\"),\n  from(bucket: \"k6_starwars\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_starwars\"),\n  from(bucket: \"k6_slicedice_prod\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_slicedice_prod\"),\n])\n  |> filter(fn: (r) => \"${bucket}\" == \"All\" or \"${bucket}\" == \"$__all\" or r[\"_dash_bucket\"] == \"${bucket}\")\n  |> filter(fn: (r) => \"${client}\" == \"All\" or \"${client}\" == \"$__all\" or r[\"target\"] == \"${client}\")\n  |> filter(fn: (r) => \"${scenario}\" == \"All\" or \"${scenario}\" == \"$__all\" or r[\"scenario\"] == \"${scenario}\")\n  |> filter(fn: (r) => \"${page_group}\" == \"All\" or \"${page_group}\" == \"$__all\" or r[\"flow\"] == \"${page_group}\")\n  |> filter(fn: (r) => r[\"_measurement\"] == \"browser_flow_duration\")\n  |> filter(fn: (r) => r[\"_field\"] == \"value\")\n  |> group(columns: [\"_dash_bucket\", \"flow\", \"scenario\", \"target\"])\n  |> keep(columns: [\"_time\", \"_value\", \"flow\", \"scenario\", \"target\"])\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> yield(name: \"mean\")",
+          "refId": "A"
+        }
+      ],
+      "title": "Browser flow duration (Trend, async-safe)",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["k6", "load-testing"],
+  "templating": {
+    "list": [
+      {
+        "current": { "selected": true, "text": "k6_slicedice", "value": "k6_slicedice" },
+        "hide": 0,
+        "includeAll": false,
+        "label": "Bucket (load project)",
+        "multi": false,
+        "name": "bucket",
+        "options": [
+          { "selected": false, "text": "All", "value": "All" },
+          { "selected": true, "text": "k6_slicedice", "value": "k6_slicedice" },
+          { "selected": false, "text": "k6_starwars", "value": "k6_starwars" },
+          { "selected": false, "text": "k6_slicedice_prod", "value": "k6_slicedice_prod" }
+        ],
+        "query": "All,k6_slicedice,k6_starwars,k6_slicedice_prod",
+        "skipUrlSync": false,
+        "type": "custom"
+      },
+      {
+        "current": { "selected": true, "text": "All", "value": "All" },
+        "hide": 0,
+        "includeAll": true,
+        "allValue": "All",
+        "label": "Client",
+        "multi": false,
+        "name": "client",
+        "options": [],
+        "datasource": { "type": "influxdb", "uid": "influx-k6-primary" },
+        "query": "union(tables: [\n  from(bucket: \"k6_slicedice\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_slicedice\"),\n  from(bucket: \"k6_starwars\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_starwars\"),\n  from(bucket: \"k6_slicedice_prod\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_slicedice_prod\"),\n])\n  |> filter(fn: (r) => \"${bucket}\" == \"All\" or \"${bucket}\" == \"$__all\" or r[\"_dash_bucket\"] == \"${bucket}\")\n  |> filter(fn: (r) => r[\"_measurement\"] == \"http_reqs\" or r[\"_measurement\"] == \"browser_http_req_duration\")\n  |> keep(columns: [\"target\"])\n  |> filter(fn: (r) => exists r.target and r.target != \"\")\n  |> distinct(column: \"target\")\n  |> map(fn: (r) => ({ _value: r.target }))\n  |> keep(columns: [\"_value\"])\n  |> sort(columns: [\"_value\"], desc: false)",
+        "skipUrlSync": false,
+        "refresh": 2,
+        "type": "query"
+      },
+      {
+        "current": { "selected": true, "text": "All", "value": "All" },
+        "hide": 0,
+        "includeAll": true,
+        "allValue": "All",
+        "label": "Scenario",
+        "multi": false,
+        "name": "scenario",
+        "options": [],
+        "datasource": { "type": "influxdb", "uid": "influx-k6-primary" },
+        "query": "union(tables: [\n  from(bucket: \"k6_slicedice\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_slicedice\"),\n  from(bucket: \"k6_starwars\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_starwars\"),\n  from(bucket: \"k6_slicedice_prod\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_slicedice_prod\"),\n])\n  |> filter(fn: (r) => \"${bucket}\" == \"All\" or \"${bucket}\" == \"$__all\" or r[\"_dash_bucket\"] == \"${bucket}\")\n  |> filter(fn: (r) => \"${client}\" == \"All\" or \"${client}\" == \"$__all\" or r[\"target\"] == \"${client}\")\n  |> filter(fn: (r) => r[\"_measurement\"] == \"http_reqs\" or r[\"_measurement\"] == \"browser_http_req_duration\")\n  |> keep(columns: [\"scenario\"])\n  |> filter(fn: (r) => exists r.scenario and r.scenario != \"\")\n  |> distinct(column: \"scenario\")\n  |> map(fn: (r) => ({ _value: r.scenario }))\n  |> keep(columns: [\"_value\"])\n  |> sort(columns: [\"_value\"], desc: false)",
+        "skipUrlSync": false,
+        "refresh": 2,
+        "type": "query"
+      },
+      {
+        "current": { "selected": true, "text": "All", "value": "All" },
+        "hide": 0,
+        "includeAll": true,
+        "allValue": "All",
+        "label": "Page group",
+        "multi": false,
+        "name": "page_group",
+        "options": [],
+        "datasource": { "type": "influxdb", "uid": "influx-k6-primary" },
+        "query": "import \"strings\"\n\nbuckets = union(tables: [\n  from(bucket: \"k6_slicedice\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_slicedice\"),\n  from(bucket: \"k6_starwars\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_starwars\"),\n  from(bucket: \"k6_slicedice_prod\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_slicedice_prod\"),\n])\n\nurlGroups = buckets\n  |> filter(fn: (r) => \"${bucket}\" == \"All\" or \"${bucket}\" == \"$__all\" or r[\"_dash_bucket\"] == \"${bucket}\")\n  |> filter(fn: (r) => \"${client}\" == \"All\" or \"${client}\" == \"$__all\" or r[\"target\"] == \"${client}\")\n  |> filter(fn: (r) => \"${scenario}\" == \"All\" or \"${scenario}\" == \"$__all\" or r[\"scenario\"] == \"${scenario}\")\n  |> filter(fn: (r) => r[\"_measurement\"] == \"browser_http_req_duration\" or r[\"_measurement\"] == \"browser_web_vital_lcp\" or r[\"_measurement\"] == \"http_reqs\" or r[\"_measurement\"] == \"http_req_duration\")\n  |> map(fn: (r) => ({\n    r with\n    page_group: if exists r.group and r.group != \"\" then r.group\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/menu\") then \"MenuPage\"\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/track-order\") then \"TrackerPage\"\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/cart\") then \"CartPage\"\n      else if exists r.name and strings.containsStr(v: string(v: r.name), substr: \"/account\") then \"LoginPage\"\n      else if exists r.name and (strings.containsStr(v: string(v: r.name), substr: \"/owner\") or strings.containsStr(v: string(v: r.name), substr: \"/admin\")) then \"OwnerPage\"\n      else \"HomePage\",\n  }))\n  |> keep(columns: [\"page_group\"])\n  |> filter(fn: (r) => exists r.page_group and r.page_group != \"\")\n  |> distinct(column: \"page_group\")\n  |> map(fn: (r) => ({ _value: r.page_group }))\n  |> keep(columns: [\"_value\"])\n\nflowGroups = buckets\n  |> filter(fn: (r) => \"${bucket}\" == \"All\" or \"${bucket}\" == \"$__all\" or r[\"_dash_bucket\"] == \"${bucket}\")\n  |> filter(fn: (r) => \"${client}\" == \"All\" or \"${client}\" == \"$__all\" or r[\"target\"] == \"${client}\")\n  |> filter(fn: (r) => \"${scenario}\" == \"All\" or \"${scenario}\" == \"$__all\" or r[\"scenario\"] == \"${scenario}\")\n  |> filter(fn: (r) => r[\"_measurement\"] == \"browser_flow_duration\")\n  |> keep(columns: [\"flow\"])\n  |> filter(fn: (r) => exists r.flow and r.flow != \"\")\n  |> distinct(column: \"flow\")\n  |> map(fn: (r) => ({ _value: r.flow }))\n  |> keep(columns: [\"_value\"])\n\nunion(tables: [urlGroups, flowGroups])\n  |> distinct(column: \"_value\")\n  |> sort(columns: [\"_value\"], desc: false)",
+        "skipUrlSync": false,
+        "refresh": 2,
+        "type": "query"
+      },
+      {
+        "current": { "selected": true, "text": "All", "value": "All" },
+        "hide": 0,
+        "includeAll": true,
+        "allValue": "All",
+        "label": "test_type",
+        "multi": false,
+        "name": "test_type",
+        "options": [],
+        "datasource": { "type": "influxdb", "uid": "influx-k6-primary" },
+        "query": "union(tables: [\n  from(bucket: \"k6_slicedice\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_slicedice\"),\n  from(bucket: \"k6_starwars\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_starwars\"),\n  from(bucket: \"k6_slicedice_prod\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> set(key: \"_dash_bucket\", value: \"k6_slicedice_prod\"),\n])\n  |> filter(fn: (r) => \"${bucket}\" == \"All\" or \"${bucket}\" == \"$__all\" or r[\"_dash_bucket\"] == \"${bucket}\")\n  |> filter(fn: (r) => \"${client}\" == \"All\" or \"${client}\" == \"$__all\" or r[\"target\"] == \"${client}\")\n  |> filter(fn: (r) => r[\"_measurement\"] == \"http_reqs\" or r[\"_measurement\"] == \"browser_http_req_duration\")\n  |> keep(columns: [\"test_type\"])\n  |> filter(fn: (r) => exists r.test_type and r.test_type != \"\")\n  |> distinct(column: \"test_type\")\n  |> map(fn: (r) => ({ _value: r.test_type }))\n  |> keep(columns: [\"_value\"])\n  |> sort(columns: [\"_value\"], desc: false)",
+        "skipUrlSync": false,
+        "refresh": 2,
+        "type": "query"
+      }
+    ]
+  },
+  "time": { "from": "now-6h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "k6 overview",
+  "uid": "k6-overview",
+  "version": 10
+}
